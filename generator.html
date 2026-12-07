@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Dialogue Generator</title>
+<meta name="description" content="Build a dialogue JSON for the Dialogue Trainer with a simple form.">
+<meta name="application-name" content="Dialogue Trainer">
+<meta name="theme-color" content="#212121">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Dialogues">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="icon" href="icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+:root{color-scheme:dark;--bg:#141414;--panel:#212121;--card:#292929;--line:#363636;--text:#f1f1f1;--muted:#a3a3a3;--accent:#e5e5e5;--err:#ffabab;--ok:#8be2b1}
+*{box-sizing:border-box}
+html{background:var(--bg);-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;touch-action:manipulation;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)}
+h1{font-size:21px;margin:0;font-weight:720;letter-spacing:-.4px}h2{font-size:15px;margin:0;font-weight:700}
+.sub{color:var(--muted);font-size:13px;margin:2px 0 0}
+button,.linkbtn,select,input,textarea{font:inherit;color:inherit}
+button,.linkbtn{border:1px solid var(--line);border-radius:11px;background:#2f2f2f;padding:10px 14px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;gap:6px;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;white-space:nowrap}
+button:hover,.linkbtn:hover{border-color:#686868;background:#393939}
+button:focus-visible,.linkbtn:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button:disabled{opacity:.4;cursor:default;pointer-events:none}
+.primary{background:#eee;color:#171717;border-color:#eee;font-weight:750}.primary:hover{background:#d6d6d6}
+.wide{width:100%}
+.icon{min-width:40px;height:40px;padding:0}
+input[type=text],select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;background:#1a1a1a;padding:9px 11px;font-size:16px;min-width:0}
+textarea{resize:vertical;min-height:64px;field-sizing:content;line-height:1.4}
+input::placeholder,textarea::placeholder{color:#777}
+.top{max-width:1100px;margin:0 auto;padding:16px 16px 0;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.top .nav{display:flex;gap:8px}.jump{display:none}
+.layout{max-width:1100px;margin:0 auto;padding:16px;display:grid;gap:16px}
+.editor{display:grid;gap:16px;min-width:0}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:14px;display:grid;gap:12px;min-width:0}
+.cardhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.tools{display:flex;gap:6px}
+.lbl{display:grid;gap:4px;font-size:12px;color:var(--muted)}
+.prow{display:grid;grid-template-columns:44px 1fr 40px;gap:8px;align-items:center}
+.color{width:44px;height:44px;padding:2px;border-radius:10px;background:#1a1a1a;border:1px solid var(--line);cursor:pointer}
+.msgs{display:grid;gap:10px}
+.msg{border-left:4px solid var(--c,#888);background:#262626;border-radius:10px;padding:10px;display:grid;gap:8px}
+.msghead{display:flex;gap:6px;align-items:center}.msghead select{flex:1}.num{color:var(--muted);font-size:12px;min-width:20px}
+.output .card{gap:10px}
+.sticky{position:sticky;top:16px}
+pre{margin:0;background:#161616;border:1px solid var(--line);border-radius:10px;padding:12px;font:12px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;max-height:50vh;overflow:auto;-webkit-user-select:text;user-select:text}
+.issues{font-size:13px}.issues ul{margin:0;padding-left:18px;color:var(--err)}.issues .ok{color:var(--ok);font-weight:650}
+.actions{display:grid;grid-template-columns:1fr 1fr;gap:8px}.actions .full{grid-column:1/-1}
+.err{color:var(--err);font-size:13px;margin:0}.err:empty{display:none}
+.toast{color:var(--ok);font-size:13px;min-height:19px;margin:0}
+@media(min-width:900px){.layout{grid-template-columns:minmax(0,1fr) 420px;align-items:start}pre{max-height:calc(100vh - 340px)}}
+@media(max-width:899px){.jump{display:inline-flex}}
+@media(hover:none){button:hover,.linkbtn:hover{border-color:var(--line);background:#2f2f2f}.primary:hover{background:#eee}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+</style></head><body>
+<noscript>This page needs JavaScript.</noscript>
+<header class="top">
+  <div><h1>Dialogue Generator</h1><p class="sub">Fill in the form and get the JSON for the trainer.</p></div>
+  <div class="nav"><a class="linkbtn jump" href="#output">JSON ↓</a><a class="linkbtn" href="index.html">← Trainer</a></div>
+</header>
+<main class="layout">
+  <section class="editor" aria-label="Editor">
+    <div class="card"><label class="lbl">Dialogue title<input id="title" type="text" placeholder="e.g. Een dagje winkelen in Geel" autocomplete="off"></label></div>
+    <div class="card"><div class="cardhead"><h2>Participants</h2></div><div id="participants"></div><button id="addP" type="button" class="wide">+ Participant</button></div>
+    <div id="scenes" style="display:grid;gap:16px"></div>
+    <button id="addS" type="button" class="wide">+ Scene</button>
+  </section>
+  <aside class="output" id="output" aria-label="JSON output">
+    <div class="card sticky">
+      <div class="cardhead"><h2>JSON</h2></div>
+      <div class="issues" id="issues" aria-live="polite"></div>
+      <pre id="json" tabindex="0"></pre>
+      <div class="actions">
+        <button id="copy" type="button" class="primary">Copy</button>
+        <button id="download" type="button" class="primary">Download</button>
+        <button id="import" type="button">Import JSON</button>
+        <button id="clear" type="button">Clear all</button>
+      </div>
+      <input id="file" type="file" accept=".json,application/json" hidden>
+      <p id="importError" class="err" role="alert"></p>
+      <p id="toast" class="toast" aria-live="polite"></p>
+    </div>
+  </aside>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const palette=['#83baff','#8be2b1','#ffce85','#c7a6ff','#f99cb5','#79d8d8','#dfdf91','#a8b8ff'];
+const KEY='dialogue-generator-draft-v1';
+const rid=()=>'p'+Math.random().toString(36).slice(2,9);
+const h=(tag,attrs={},...kids)=>{const e=document.createElement(tag);for(const[k,v]of Object.entries(attrs)){if(k==='class')e.className=v;else if(v!==false&&v!=null)e.setAttribute(k,v);}e.append(...kids);return e;};
+let state,syncers=[],removeBtns=[],pendingFocus=null;
+
+function blank(){const a=rid(),b=rid();return{title:'',participants:[{id:a,name:'',color:palette[0]},{id:b,name:'',color:palette[1]}],scenes:[{title:'',translation:'',roles:'',messages:[{who:a,text:'',translation:''}]}]};}
+function loadDraft(){try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(d&&Array.isArray(d.participants)&&d.participants.length&&Array.isArray(d.scenes)){const ids=new Set(d.participants.map(p=>p.id));if(d.scenes.every(s=>Array.isArray(s.messages)&&s.messages.every(m=>ids.has(m.who))))return d;}}catch{}return null;}
+function saveDraft(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{}}
+
+function validate(){
+  const e=[],names=new Set();
+  if(!state.title.trim())e.push('Title is missing.');
+  state.participants.forEach((p,i)=>{const n=p.name.trim();
+    if(!n)e.push(`Participant ${i+1}: name is missing.`);
+    else if(n==='all')e.push('The name "all" is reserved.');
+    else if(names.has(n))e.push(`Duplicate name "${n}".`);
+    names.add(n);});
+  const used=new Set();
+  state.scenes.forEach((s,i)=>{
+    if(!s.title.trim())e.push(`Scene ${i+1}: title is missing.`);
+    if(!s.messages.length)e.push(`Scene ${i+1}: needs at least one message.`);
+    s.messages.forEach((m,j)=>{used.add(m.who);if(!m.text.trim())e.push(`Scene ${i+1}, message ${j+1}: text is missing.`);});
+  });
+  state.participants.forEach(p=>{const n=p.name.trim();if(n&&!used.has(p.id))e.push(`"${n}" has no messages.`);});
+  return e;
+}
+function build(){
+  const nm=Object.fromEntries(state.participants.map(p=>[p.id,p.name.trim()]));
+  return{version:1,title:state.title.trim(),
+    participants:state.participants.map(p=>({name:p.name.trim(),color:p.color})),
+    scenes:state.scenes.map(s=>{const o={title:s.title.trim()};
+      if(s.translation.trim())o.translation=s.translation.trim();
+      if(s.roles.trim())o.roles=s.roles.trim();
+      o.messages=s.messages.map(m=>{const x={speaker:nm[m.who],text:m.text.trim()};if(m.translation.trim())x.translation=m.translation.trim();return x;});
+      return o;})};
+}
+function fromJSON(d){
+  if(!d||d.version!==1||!Array.isArray(d.participants)||!Array.isArray(d.scenes))throw new Error('Not a valid dialogue JSON (version 1 expected).');
+  const map=new Map();
+  const participants=d.participants.map((p,i)=>{p=p||{};const id=rid();map.set(p.name,id);return{id,name:String(p.name??''),color:/^#[0-9a-f]{6}$/i.test(p.color)?p.color.toLowerCase():palette[i%palette.length]};});
+  if(!participants.length)throw new Error('The file has no participants.');
+  const scenes=d.scenes.map(s=>{s=s||{};return{title:String(s.title??''),translation:String(s.translation??''),roles:String(s.roles??''),
+    messages:(Array.isArray(s.messages)?s.messages:[]).map(m=>{m=m||{};if(!map.has(m.speaker))throw new Error('Unknown speaker: '+m.speaker);return{who:map.get(m.speaker),text:String(m.text??''),translation:String(m.translation??'')};})};});
+  return{title:String(d.title??''),participants,scenes};
+}
+
+function bound(obj,key,placeholder,extra={}){
+  const i=h('input',{type:'text',placeholder,autocomplete:'off',...extra});i.value=obj[key];
+  i.addEventListener('input',()=>{obj[key]=i.value;refresh();});return i;
+}
+const lbl=(text,el)=>h('label',{class:'lbl'},text,el);
+function move(arr,i,d){const j=i+d;if(j<0||j>=arr.length)return;[arr[i],arr[j]]=[arr[j],arr[i]];render();}
+function toolBtns(arr,i,label){
+  const mk=(txt,aria,fn,dis)=>{const b=h('button',{type:'button',class:'icon','aria-label':aria+' '+label},txt);b.disabled=!!dis;b.addEventListener('click',fn);return b;};
+  return[mk('↑','Move up',()=>move(arr,i,-1),i===0),mk('↓','Move down',()=>move(arr,i,1),i===arr.length-1),mk('✕','Delete',()=>{arr.splice(i,1);render();},false)];
+}
+
+function pRow(p){
+  const color=h('input',{type:'color',class:'color','aria-label':'Color'});color.value=p.color;
+  color.addEventListener('input',()=>{p.color=color.value;refresh();});
+  const del=h('button',{type:'button',class:'icon','aria-label':'Remove participant',title:'Only possible while the participant has no messages'},'✕');
+  del.addEventListener('click',()=>{state.participants=state.participants.filter(x=>x!==p);render();});
+  removeBtns.push([del,p]);
+  return h('div',{class:'prow'},color,bound(p,'name','Name',{maxlength:40,autocapitalize:'words','aria-label':'Participant name'}),del);
+}
+function mRow(s,m,mi){
+  const sel=h('select',{'aria-label':'Speaker'},...state.participants.map(p=>h('option',{value:p.id})));
+  sel.value=m.who;sel.addEventListener('change',()=>{m.who=sel.value;refresh();});
+  const tx=h('textarea',{rows:2,placeholder:'Text (dialogue language)','aria-label':'Message text'});tx.value=m.text;
+  tx.addEventListener('input',()=>{m.text=tx.value;refresh();});
+  const tl=h('textarea',{rows:2,placeholder:'Translation (optional)','aria-label':'Message translation'});tl.value=m.translation;
+  tl.addEventListener('input',()=>{m.translation=tl.value;refresh();});
+  const row=h('div',{class:'msg','data-m':mi},h('div',{class:'msghead'},h('span',{class:'num'},String(mi+1)),sel,h('div',{class:'tools'},...toolBtns(s.messages,mi,'message'))),tx,tl);
+  syncers.push(()=>{sel.querySelectorAll('option').forEach((o,i)=>{o.textContent=state.participants[i].name.trim()||`Speaker ${i+1}`;});
+    const p=state.participants.find(x=>x.id===m.who);row.style.setProperty('--c',p?p.color:'#888');});
+  return row;
+}
+function sCard(s,si){
+  const msgs=h('div',{class:'msgs'},...s.messages.map((m,mi)=>mRow(s,m,mi)));
+  const add=h('button',{type:'button',class:'wide'},'+ Message');
+  add.addEventListener('click',()=>{
+    const last=s.messages[s.messages.length-1],idx=last?state.participants.findIndex(p=>p.id===last.who):-1;
+    s.messages.push({who:state.participants[(idx+1)%state.participants.length].id,text:'',translation:''});
+    pendingFocus={s:si,m:s.messages.length-1};render();
+  });
+  return h('section',{class:'card','data-s':si},
+    h('div',{class:'cardhead'},h('h2',{},`Scene ${si+1}`),h('div',{class:'tools'},...toolBtns(state.scenes,si,'scene'))),
+    lbl('Scene title',bound(s,'title','e.g. In de kledingwinkel')),
+    lbl('Translation (optional)',bound(s,'translation','e.g. Im Kleidungsgeschäft')),
+    lbl('Roles (optional)',bound(s,'roles','e.g. Luca: Verkäufer · Norbert & Niklas: Kunden')),
+    msgs,add);
+}
+
+function render(){
+  syncers=[];removeBtns=[];
+  $('title').value=state.title;
+  $('participants').replaceChildren(...state.participants.map(pRow));
+  $('scenes').replaceChildren(...state.scenes.map(sCard));
+  refresh();
+  if(pendingFocus){const t=document.querySelector(`[data-s="${pendingFocus.s}"] [data-m="${pendingFocus.m}"] textarea`);if(t)t.focus();pendingFocus=null;}
+}
+function refresh(){
+  syncers.forEach(f=>f());
+  removeBtns.forEach(([b,p])=>{b.disabled=state.participants.length<=1||state.scenes.some(s=>s.messages.some(m=>m.who===p.id));});
+  const errs=validate();
+  $('issues').replaceChildren(errs.length?h('ul',{},...errs.slice(0,8).map(t=>h('li',{},t)),...(errs.length>8?[h('li',{},`…and ${errs.length-8} more`)]:[])):h('div',{class:'ok'},'✓ Valid. Ready for the trainer.'));
+  $('json').textContent=JSON.stringify(build(),null,2);
+  $('copy').disabled=$('download').disabled=errs.length>0;
+  saveDraft();
+}
+function toast(t){$('toast').textContent=t;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').textContent='',2500);}
+
+$('title').addEventListener('input',e=>{state.title=e.target.value;refresh();});
+$('addP').addEventListener('click',()=>{state.participants.push({id:rid(),name:'',color:palette[state.participants.length%palette.length]});render();});
+$('addS').addEventListener('click',()=>{state.scenes.push({title:'',translation:'',roles:'',messages:[{who:state.participants[0].id,text:'',translation:''}]});render();window.scrollTo({top:document.body.scrollHeight});});
+$('copy').addEventListener('click',async()=>{
+  const text=JSON.stringify(build(),null,2);
+  try{await navigator.clipboard.writeText(text);toast('Copied to clipboard.');}
+  catch{const r=document.createRange();r.selectNodeContents($('json'));const s=getSelection();s.removeAllRanges();s.addRange(r);toast('Selected. Press Ctrl/Cmd+C.');}
+});
+$('download').addEventListener('click',()=>{
+  const blob=new Blob([JSON.stringify(build(),null,2)+'\n'],{type:'application/json'}),url=URL.createObjectURL(blob),a=h('a',{href:url,download:'dialog.json'});
+  a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+});
+$('import').addEventListener('click',()=>$('file').click());
+$('file').addEventListener('change',async e=>{
+  const f=e.target.files[0];if(!f)return;
+  try{state=fromJSON(JSON.parse(await f.text()));$('importError').textContent='';render();toast('Imported.');}
+  catch(err){$('importError').textContent='Could not import: '+err.message;}
+  finally{e.target.value='';}
+});
+$('clear').addEventListener('click',()=>{if(confirm('Discard everything and start over?')){state=blank();render();}});
+
+// No zoom (iOS Safari ignores user-scalable=no)
+['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
+document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false});
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))
+  addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(()=>{}));
+
+state=loadDraft()||blank();render();
+</script></body></html>
