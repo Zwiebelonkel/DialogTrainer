@@ -65,6 +65,16 @@ html, body, body * { touch-action: manipulation; }
 @media (pointer: coarse) {
   input, select, textarea { font-size: 16px; }
 }
+
+/* Preserve the generator's existing body safe-area padding; do not apply it twice. */
+body { min-height: 100vh; min-height: 100dvh; }
+.sticky { top: calc(16px + env(safe-area-inset-top, 0px)); }
+html { scroll-padding-top: env(safe-area-inset-top, 0px); scroll-padding-bottom: env(safe-area-inset-bottom, 0px); }
+
+/* Keep the editor responsive; vertical scrolling is intentional. */
+html, body { max-width:100%; overflow-x:hidden; overscroll-behavior-x:none; }
+.layout, .editor, .output, .msghead, .top > div { min-width:0; }
+@media(max-width:600px) { .top { flex-wrap:wrap; } .top .nav { flex-wrap:wrap; } .actions { grid-template-columns:repeat(2,minmax(0,1fr)); } .actions button { white-space:normal; } }
 </style></head><body>
 <noscript>This page needs JavaScript.</noscript>
 <header class="top">
