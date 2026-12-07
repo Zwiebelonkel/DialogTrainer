@@ -59,6 +59,12 @@ pre{margin:0;background:#161616;border:1px solid var(--line);border-radius:10px;
 @media(max-width:899px){.jump{display:inline-flex}}
 @media(hover:none){button:hover,.linkbtn:hover{border-color:var(--line);background:#2f2f2f}.primary:hover{background:#eee}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+
+/* Keep scrolling and taps, but disable double-tap zoom. */
+html, body, body * { touch-action: manipulation; }
+@media (pointer: coarse) {
+  input, select, textarea { font-size: 16px; }
+}
 </style></head><body>
 <noscript>This page needs JavaScript.</noscript>
 <header class="top">
@@ -80,7 +86,7 @@ pre{margin:0;background:#161616;border:1px solid var(--line);border-radius:10px;
       <div class="actions">
         <button id="copy" type="button" class="primary">Copy</button>
         <button id="download" type="button" class="primary">Download</button>
-        <button id="import" type="button">Import JSON</button>
+        <button id="practice" type="button" class="primary full">Open in Trainer →</button><button id="import" type="button">Import JSON</button>
         <button id="clear" type="button">Clear all</button>
       </div>
       <input id="file" type="file" accept=".json,application/json" hidden>
@@ -103,6 +109,7 @@ function saveDraft(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch{
 
 function validate(){
   const e=[],names=new Set();
+  if(!state.scenes.length)e.push('At least one scene is required.');
   if(!state.title.trim())e.push('Title is missing.');
   state.participants.forEach((p,i)=>{const n=p.name.trim();
     if(!n)e.push(`Participant ${i+1}: name is missing.`);
@@ -199,7 +206,7 @@ function refresh(){
   const errs=validate();
   $('issues').replaceChildren(errs.length?h('ul',{},...errs.slice(0,8).map(t=>h('li',{},t)),...(errs.length>8?[h('li',{},`…and ${errs.length-8} more`)]:[])):h('div',{class:'ok'},'✓ Valid. Ready for the trainer.'));
   $('json').textContent=JSON.stringify(build(),null,2);
-  $('copy').disabled=$('download').disabled=errs.length>0;
+  $('copy').disabled=$('download').disabled=$('practice').disabled=errs.length>0;
   saveDraft();
 }
 function toast(t){$('toast').textContent=t;clearTimeout(toast.t);toast.t=setTimeout(()=>$('toast').textContent='',2500);}
@@ -216,6 +223,11 @@ $('download').addEventListener('click',()=>{
   const blob=new Blob([JSON.stringify(build(),null,2)+'\n'],{type:'application/json'}),url=URL.createObjectURL(blob),a=h('a',{href:url,download:'dialog.json'});
   a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
 });
+$('practice').addEventListener('click',()=>{
+  if(validate().length)return;
+  try {sessionStorage.setItem('dialogue-trainer-pending-v1',JSON.stringify(build()));location.href='index.html';}
+  catch(err){$('importError').textContent='Direct transfer is unavailable. Download the JSON and import it in the trainer.';}
+});
 $('import').addEventListener('click',()=>$('file').click());
 $('file').addEventListener('change',async e=>{
   const f=e.target.files[0];if(!f)return;
@@ -227,6 +239,32 @@ $('clear').addEventListener('click',()=>{if(confirm('Discard everything and star
 
 // No zoom (iOS Safari ignores user-scalable=no)
 ['gesturestart','gesturechange','gestureend'].forEach(t=>document.addEventListener(t,e=>e.preventDefault(),{passive:false}));
+// iOS fallback: cancel only a second stationary tap, not scrolling or typing.
+let lastTap=null, tapStart=null;
+const editable='input, textarea, select, [contenteditable]:not([contenteditable="false"])';
+document.addEventListener('touchstart',e=>{
+  if(e.touches.length!==1){tapStart=lastTap=null;return;}
+  const t=e.touches[0];tapStart={x:t.clientX,y:t.clientY,time:performance.now()};
+},{passive:true});
+document.addEventListener('touchmove',e=>{
+  if(!tapStart)return;
+  const t=e.touches[0];
+  if(e.touches.length!==1||!t||Math.hypot(t.clientX-tapStart.x,t.clientY-tapStart.y)>12)tapStart=lastTap=null;
+},{passive:true});
+document.addEventListener('touchcancel',()=>{tapStart=lastTap=null;},{passive:true});
+document.addEventListener('touchend',e=>{
+  const start=tapStart;tapStart=null;
+  const t=e.changedTouches[0],target=e.target;
+  if(!start||!t||e.touches.length||!(target instanceof Element)||target.closest(editable)||performance.now()-start.time>400||Math.hypot(t.clientX-start.x,t.clientY-start.y)>12){lastTap=null;return;}
+  const now=performance.now(),button=target.closest('button');
+  if(lastTap&&now-lastTap.time<=350&&Math.hypot(t.clientX-lastTap.x,t.clientY-lastTap.y)<=28&&e.cancelable){
+    e.preventDefault();
+    // Preserve rapid button presses when cancellation suppresses the native click.
+    if(button&&button===lastTap.button&&!button.disabled)button.click();
+  }
+  lastTap={time:now,x:t.clientX,y:t.clientY,button};
+},{passive:false});
+
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
 document.addEventListener('wheel',e=>{if(e.ctrlKey)e.preventDefault();},{passive:false});
 if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'||location.hostname==='127.0.0.1'))
